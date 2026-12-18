@@ -11,6 +11,9 @@ SUDO=""
 
 echo "== device list"
 $SUDO "$UT" ld
+# Maskrom 下先下载 loader（若已在 Loader 模式可能报不支持，忽略）
+$SUDO "$UT" db "$DIR/MiniLoaderAll.bin" || true
+sleep 1
 echo "== write GPT partition table (parameter.txt)"
 $SUDO "$UT" di -p "$DIR/parameter.txt"
 echo "== write loaders: idbloader at sector 0x40 AND 0x440 (BootROM compatible copy)"

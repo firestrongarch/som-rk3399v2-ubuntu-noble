@@ -10,6 +10,9 @@ SUDO=""
 [ "$(id -u)" -ne 0 ] && SUDO="sudo"
 
 $SUDO "$UT" ld
+# Maskrom 下先下载 loader（若已在 Loader 模式可能报不支持，忽略）
+$SUDO "$UT" db "$DIR/MiniLoaderAll.bin" || true
+sleep 1
 $SUDO "$UT" di -p "$DIR/parameter.txt"
 $SUDO "$UT" wl 0x40 "$DIR/idbloader.img"
 $SUDO "$UT" wl 0x440 "$DIR/idbloader.img"

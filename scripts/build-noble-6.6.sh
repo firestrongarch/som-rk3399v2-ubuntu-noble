@@ -90,8 +90,10 @@ sudo mkdir -p "$MNT/usr/lib/firmware/arm/mali/arch10.8"
 sudo cp -a "$MNT_TR/usr/lib/firmware/arm/mali/arch10.8/mali_csffw.bin" \
   "$MNT/usr/lib/firmware/arm/mali/arch10.8/"
 # SOM-RK3399 板型命名的 WiFi 固件别名
-sudo cp -an "$MNT/usr/lib/firmware/brcm/brcmfmac4356-sdio.friendlyelec,nanopc-t4.txt" \
-  "$MNT/usr/lib/firmware/brcm/brcmfmac4356-sdio.friendlyelec,som-rk3399.txt" 2>/dev/null || true
+for ext in bin clm_blob txt; do
+  sudo cp -an "$MNT/usr/lib/firmware/brcm/brcmfmac4356-sdio.friendlyelec,nanopc-t4.$ext" \
+    "$MNT/usr/lib/firmware/brcm/brcmfmac4356-sdio.friendlyelec,som-rk3399.$ext" 2>/dev/null || true
+done
 
 # 3) 蓝牙服务切到 mainline（bt-attach），移除 4.19 bcmdhd 专属
 sudo cp -a "$MNT_TR/usr/local/sbin/bt-attach.sh" "$MNT/usr/local/sbin/"
