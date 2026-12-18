@@ -47,7 +47,8 @@
 
 - root 密码设为 `root`；`root` 在 tty1、`ttyFIQ0`、`ttyS0` 自动登录；SSH `PermitRootLogin yes`；保留 `pi/pi`；
 - WiFi：NetworkManager keyfile（构建时由 `WIFI_SSID`/`WIFI_PSK` 注入，权限 600），`autoconnect-retries=0`；
-- 稳定性：`/etc/NetworkManager/conf.d/99-wifi-powersave-off.conf`（`wifi.powersave = 2`）+ `wifi-watchdog.timer`/`wifi-watchdog.sh`（每 30s ping 网关，失败依次 `nmcli connection up` → 重启 NetworkManager → 重载 `bcmdhd`/`brcmfmac`）。
+- 稳定性：`/etc/NetworkManager/conf.d/zz-wifi-powersave-off.conf`（`wifi.powersave = 2`，并删除 `default-wifi-powersave-on.conf`，避免其按字典序覆盖导致省电仍开启）+ `wifi-watchdog.timer`/`wifi-watchdog.sh`（每 30s ping 网关，失败依次 `nmcli connection up` → 重启 NetworkManager → 重载 `bcmdhd`/`brcmfmac`）。
+- APT 源：`/etc/apt/sources.list.d/ubuntu.sources` 指向中科大 `https://mirrors.ustc.edu.cn/ubuntu-ports/`（noble / updates / backports / security，main restricted universe multiverse）。
 
 ## 实机验证结果（2026-12-18）
 
@@ -60,5 +61,8 @@
 - `idbloader.img` 必须写 **两份**：sector `0x40` 与 `0x440`（否则复位回到 2207:330c）；
 - `di -p parameter.txt` 写 GPT；sparse 镜像 `wl` 必须显式 size（4.19 rootfs `0x3c0000`/userdata `0x64000`；6.6 rootfs `0x780000`/userdata `0x155efc0`）；
 - 刷完 `rd` 复位，USB 设备消失即开始从 eMMC 启动；
-- **WiFi 掉线根因与修复**（4.19 实机发现）：AP deauth(reason 3) → NM 重连 4-way handshake 失败(reason 15, WRONG_KEY) → `no secrets: No agents were available` → activation failed 不再重试；已通过关闭省电、`autoconnect-retries=0`、30s 自愈看门狗修复。手动 `systemctl stop NetworkManager` 模拟掉线后，看门狗在 30s 内自动恢复 SSH（`journalctl -t wifi-watchdog`）。
+- **WiFi/SSH 不稳定根因与修复**：
+  - 4.19 `bcmdhd`：AP deauth(reason 3) → NM 重连 4-way handshake 失败(reason 15, WRONG_KEY) → `no secrets: No agents were available` → activation failed 不再重试；已通过 `autoconnect-retries=0`、30s 自愈看门狗修复。
+  - 6.6 `brcmfmac`：原先 `99-wifi-powersave-off.conf` 被字典序在后的 `default-wifi-powersave-on.conf` 覆盖，WiFi 省电实际仍开启，内核每隔几分钟出现 `brcmf_sdio_bus_sleep: error while changing bus sleep state -110` / `failed backplane access over SDIO`，导致 SSH KEX 卡住/断流；改名 `zz-wifi-powersave-off.conf` 并移除 default 文件后 `iw dev wlan0 get power_save` = `off`，连续 10 次 SSH 全部成功、30 包 ping 0 丢包、无新增 SDIO 错误。
+  - 手动 `systemctl stop NetworkManager` 模拟掉线后，看门狗在 30s 内自动恢复 SSH（`journalctl -t wifi-watchdog`）。
 - 6.6 套件中 `dtbo.img` 必须用 sd-fuse `kernel-6.6.y` 的 prebuilt 版本（含 `console=ttyS2` + `earlycon`）；直接拿 Trixie 镜像套件的整套 `uboot/trust/boot/dtbo` 会启动失败。

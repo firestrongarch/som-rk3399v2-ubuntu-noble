@@ -99,12 +99,27 @@ sudo ./out/flash-noble-4.19-wifi.sh  # 刷 4.19
 - **现象**：运行一段时间后 SSH 失联；重启板子后恢复。
 - **根因日志**（4.19 `journalctl -b -1 -u NetworkManager`）：AP 发送 deauth(reason 3) → NetworkManager 自动重连时 4-way handshake 失败(reason 15, WRONG_KEY) → `no secrets: No agents were available for this request` → activation failed，之后不再重试；同时 rootfs 默认开启 WiFi 省电（`default-wifi-powersave-on.conf` 中 `wifi.powersave = 3`）。
 - **修复内容**（`files/` + 两个构建脚本自动安装）：
-  1. `/etc/NetworkManager/conf.d/99-wifi-powersave-off.conf`: `wifi.powersave = 2`，关闭 WiFi 省电；
+  1. `/etc/NetworkManager/conf.d/zz-wifi-powersave-off.conf`: `wifi.powersave = 2`，并删除 `default-wifi-powersave-on.conf`（NetworkManager 按文件名字典序读取 conf.d，`default-*` 排在 `99-*` 之后会覆盖，最初用 `99-...` 实际未生效；改为 `zz-...` 后 `iw dev wlan0 get power_save` 为 `off`）；
   2. WiFi keyfile 增加 `autoconnect-retries=0`（无限重试）；
   3. `/usr/local/sbin/wifi-watchdog.sh` + `wifi-watchdog.timer`（每 30s）：`ping -I wlan0 <网关>` 失败时依次 `nmcli connection up` → `systemctl restart NetworkManager` → 停止 NM、`modprobe -r/modprobe bcmdhd/brcmfmac`、启动 NM，日志写入 syslog（`journalctl -t wifi-watchdog`）；
   4. `timers.target.wants/wifi-watchdog.timer` 已启用。
+- **6.6 补充（SSH 经常断流的根因）**：6.6 使用 `brcmfmac`，因上述 `99-...` 配置被 `default-...` 覆盖导致 WiFi 省电仍开启（`iw dev wlan0 get power_save` = on），内核每隔几分钟报 `brcmf_sdio_bus_sleep: error while changing bus sleep state -110` / `brcmf_sdio_dpc: failed backplane access over SDIO, halting operation`，表现为 SSH KEX 卡住、连接断流；改用 `zz-wifi-powersave-off.conf` 后 `Power save: off`，连续 10 次 SSH 全部成功、30 包 ping 0 丢包、dmesg 无新增 SDIO 错误。看门狗脚本也同步修正了 6.6 `nmcli` 连接类型识别（`802-11-wireless`）并在存在 `iw` 时主动执行 `iw dev wlan0 set power_save off`。
 - **实机验证**：重启 NetworkManager 后 WiFi 自动重连；手动 `systemctl stop NetworkManager` 模拟掉线后，看门狗在 30s 内检测到并重启 NM 恢复 SSH（日志：`recovered via NetworkManager restart`）。
 - **备注**：4.19 `bcmdhd` 板端 RSSI 约 -83 dBm，信号偏弱；如仍频繁掉线可检查天线/位置，或增加 2.4G 备选连接。6.6 使用 `brcmfmac`，已验证 WiFi 自动连接正常。
+
+## APT 源（中科大 USTC）
+
+两个构建脚本均写入 `/etc/apt/sources.list.d/ubuntu.sources`（Ubuntu 24.04 arm64 使用 ubuntu-ports）：
+
+```
+Types: deb
+URIs: https://mirrors.ustc.edu.cn/ubuntu-ports/
+Suites: noble noble-updates noble-backports noble-security
+Components: main restricted universe multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+```
+
+实机 `apt-get update` 与 `apt-get install iw` 已验证成功。
 
 ## 已知问题 / TODO
 

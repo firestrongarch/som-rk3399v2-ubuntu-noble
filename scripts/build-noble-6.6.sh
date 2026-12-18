@@ -184,12 +184,23 @@ if [ -n "${WIFI_SSID:-}" ] && [ -n "${WIFI_PSK:-}" ]; then
   sudo chown root:root "$conf"
 fi
 
+# ---- APT 源：中科大 USTC（Ubuntu 24.04 arm64 ubuntu-ports）----
+sudo mkdir -p "$MNT/etc/apt/sources.list.d"
+sudo tee "$MNT/etc/apt/sources.list.d/ubuntu.sources" >/dev/null <<'EOF'
+Types: deb
+URIs: https://mirrors.ustc.edu.cn/ubuntu-ports/
+Suites: noble noble-updates noble-backports noble-security
+Components: main restricted universe multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+EOF
+
 # ---- WiFi 稳定性：关闭省电 + 掉线自愈看门狗 ----
 sudo install -m 755 "$ROOT/files/wifi-watchdog.sh" "$MNT/usr/local/sbin/wifi-watchdog.sh"
 sudo install -m 644 "$ROOT/files/wifi-watchdog.service" "$MNT/etc/systemd/system/wifi-watchdog.service"
 sudo install -m 644 "$ROOT/files/wifi-watchdog.timer" "$MNT/etc/systemd/system/wifi-watchdog.timer"
 sudo mkdir -p "$MNT/etc/NetworkManager/conf.d"
-sudo install -m 644 "$ROOT/files/99-wifi-powersave-off.conf" "$MNT/etc/NetworkManager/conf.d/99-wifi-powersave-off.conf"
+sudo rm -f "$MNT/etc/NetworkManager/conf.d/default-wifi-powersave-on.conf"
+sudo install -m 644 "$ROOT/files/zz-wifi-powersave-off.conf" "$MNT/etc/NetworkManager/conf.d/zz-wifi-powersave-off.conf"
 sudo mkdir -p "$MNT/etc/systemd/system/timers.target.wants"
 sudo ln -sf /etc/systemd/system/wifi-watchdog.timer "$MNT/etc/systemd/system/timers.target.wants/wifi-watchdog.timer"
 

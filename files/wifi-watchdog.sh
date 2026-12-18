@@ -9,9 +9,10 @@ if [ -z "${GW:-}" ]; then
   [ -n "$ip4" ] && GW="${ip4%.*}.1"
 fi
 GW="${GW:-192.168.5.1}"
-CONN="${WIFI_CONN:-$(nmcli -t -f NAME,TYPE connection show 2>/dev/null | awk -F: '$2=="wifi"{print $1; exit}')}"
+CONN="${WIFI_CONN:-$(nmcli -t -f NAME,TYPE connection show 2>/dev/null | awk -F: '$2=="wifi" || $2=="802-11-wireless"{print $1; exit}')}"
 log() { logger -t "$TAG" "$*"; }
 
+if command -v iw >/dev/null 2>&1; then iw dev "$IFACE" set power_save off 2>/dev/null || true; fi
 if ping -c 3 -W 2 -I "$IFACE" "$GW" >/dev/null 2>&1; then
   exit 0
 fi
