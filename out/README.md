@@ -70,3 +70,9 @@
   - 实机验证：`SOM-RK3399v2`，Ubuntu 24.04.4，`uname -r` = 4.19.232，`wlan0` = 192.168.5.9，SSH root/fa 成功
 - 6.6 rootfs 也写入了同样的 WiFi + root 自动登录配置，待 6.6 引导问题修复后可用。
 - 刷写关键坑：idbloader 需同时写 sector 0x40 与 0x440；sparse 镜像 `wl` 需显式 size；Maskrom 下先 `db MiniLoaderAll.bin`。
+
+## WiFi 掉线自愈修复（2026-12-18）
+
+- 掉线日志：AP deauth(reason 3) → 重连 4-way handshake 失败(reason 15, WRONG_KEY) → NM `no secrets: No agents were available` → activation failed（不再重试）。
+- 修复：NetworkManager 关闭 WiFi 省电（conf.d/99-wifi-powersave-off.conf，`wifi.powersave = 2`）；连接参数 `autoconnect-retries=0`；新增 `wifi-watchdog.timer` 每 30s ping 网关，失败自动依次 nmcli connection up → 重启 NetworkManager → 重载 bcmdhd/brcmfmac 驱动。相关文件见仓库 files/，构建脚本自动安装。
+- 实机模拟停止 NetworkManager 后，看门狗自动重启 NM 并恢复 SSH（journalctl -t wifi-watchdog 可见）。

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run WiFi watchdog every 30s
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=30s
+Unit=wifi-watchdog.service
+
+[Install]
+WantedBy=timers.target

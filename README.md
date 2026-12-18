@@ -84,3 +84,15 @@ sudo ./out/flash-noble-4.19-wifi.sh
 ## 已知问题 / TODO
 
 - 6.6 主线内核实机启动失败：4.19 引导套件可用、6.6 套件不可用；待交叉替换 U-Boot/trust/resource(资源含 DTB)/kernel/boot/dtbo 定位。
+
+## WiFi 掉线自愈修复（2026-12-18 实机验证）
+
+- **现象**：运行一段时间后 SSH 失联；重启板子后恢复。
+- **根因日志**（journalctl -b -1 -u NetworkManager）：AP 发送 deauth(reason 3) → NetworkManager 自动重连时 4-way handshake 失败(reason 15, WRONG_KEY) → `no secrets: No agents were available for this request` → activation failed，之后不再重试；同时 rootfs 默认开启 WiFi 省电（default-wifi-powersave-on.conf 中 `wifi.powersave = 3`）。
+- **修复内容**（files/ + 两个构建脚本自动安装）：
+  1. `/etc/NetworkManager/conf.d/99-wifi-powersave-off.conf`: `wifi.powersave = 2`，关闭 WiFi 省电；
+  2. WiFi keyfile 增加 `autoconnect-retries=0`（无限重试）；
+  3. `/usr/local/sbin/wifi-watchdog.sh` + `wifi-watchdog.timer`（每 30s）：ping -I wlan0 <网关> 失败时依次 nmcli connection up → systemctl restart NetworkManager → 停止 NM、modprobe -r/modprobe bcmdhd/brcmfmac、启动 NM，日志写入 syslog（journalctl -t wifi-watchdog）；
+  4. `timers.target.wants/wifi-watchdog.timer` 已启用。
+- **实机验证**：重启 NetworkManager 后 WiFi 自动重连；手动 systemctl stop NetworkManager 模拟掉线后，看门狗在 30s 内检测到并重启 NM 恢复 SSH（日志：recovered via NetworkManager restart）。
+- **备注**：4.19 bcmdhd 在板端的 RSSI 约 -83 dBm，信号偏弱；如仍频繁掉线可检查天线/位置，或增加 2.4G 备选连接。

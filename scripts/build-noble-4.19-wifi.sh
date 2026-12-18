@@ -79,6 +79,7 @@ if [ -n "${WIFI_SSID:-}" ] && [ -n "${WIFI_PSK:-}" ]; then
     echo "uuid=$UUID"
     echo 'type=wifi'
     echo 'autoconnect=true'
+    echo 'autoconnect-retries=0'
     echo
     echo '[wifi]'
     echo 'mode=infrastructure'
@@ -100,6 +101,15 @@ if [ -n "${WIFI_SSID:-}" ] && [ -n "${WIFI_PSK:-}" ]; then
   sudo chmod 600 "$conf"
   sudo chown root:root "$conf"
 fi
+
+# ---- WiFi 稳定性：关闭省电 + 掉线自愈看门狗 ----
+sudo install -m 755 "$ROOT/files/wifi-watchdog.sh" "$MNT/usr/local/sbin/wifi-watchdog.sh"
+sudo install -m 644 "$ROOT/files/wifi-watchdog.service" "$MNT/etc/systemd/system/wifi-watchdog.service"
+sudo install -m 644 "$ROOT/files/wifi-watchdog.timer" "$MNT/etc/systemd/system/wifi-watchdog.timer"
+sudo mkdir -p "$MNT/etc/NetworkManager/conf.d"
+sudo install -m 644 "$ROOT/files/99-wifi-powersave-off.conf" "$MNT/etc/NetworkManager/conf.d/99-wifi-powersave-off.conf"
+sudo mkdir -p "$MNT/etc/systemd/system/timers.target.wants"
+sudo ln -sf /etc/systemd/system/wifi-watchdog.timer "$MNT/etc/systemd/system/timers.target.wants/wifi-watchdog.timer"
 
 sudo sync
 cleanup
