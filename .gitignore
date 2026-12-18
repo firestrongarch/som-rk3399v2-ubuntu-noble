@@ -1,0 +1,17 @@
+# 大体积产物与下载缓存（不入库）
+/build/
+/downloads/
+/out/*/
+/sdfuse/
+/uboot-src/
+/logs/
+
+# 镜像二进制（不入库，按需生成）
+*.img
+*.raw
+*.tgz
+*.tar.gz
+*.zip
+
+# 本地凭据
+*.nmconnection
