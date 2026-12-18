@@ -65,7 +65,7 @@
 - **6.6 套件实机未通过**：刷入 6.6 boot kit + rootfs 后，复位离开 USB 下载模式，但绿灯不亮、HDMI 无输出（未进 kernel 或卡在 U-Boot/DTB/initrd）。
 - **4.19 官方套件实机通过**：改用官方 4.19 noble-core 引导套件立即正常启动（绿灯心跳闪烁，经 SSH 192.168.5.9 验证）。
 - **最终可用镜像**：`ubuntu-noble-4.19-wifi-arm64/`（官方 4.19.232 内核 + 修改后的 4.19 rootfs）
-  - WiFi 预设：`ChinaNet-5G-BE3E4E`（PSK 写在 rootfs 的 NetworkManager keyfile 中，未入库）
+  - WiFi 预设：SSID/PSK 在构建时由 `WIFI_SSID`/`WIFI_PSK` 注入 rootfs 的 NetworkManager keyfile（凭据未入库）
   - root 默认自动登录：tty1 / 串口 ttyFIQ0 / ttyS0
   - 实机验证：`SOM-RK3399v2`，Ubuntu 24.04.4，`uname -r` = 4.19.232，`wlan0` = 192.168.5.9，SSH root/fa 成功
 - 6.6 rootfs 也写入了同样的 WiFi + root 自动登录配置，待 6.6 引导问题修复后可用。
