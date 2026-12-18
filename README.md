@@ -20,7 +20,7 @@
 
 | 套件 | 内核 | 结果 |
 |---|---|---|
-| `ubuntu-noble-4.19-wifi-arm64` | 4.19.232（FriendlyELEC 官方） | ✅ **可启动可用**：绿灯心跳闪烁，`wlan0` 自动连上 WiFi 获得 192.168.5.9，`ssh root@192.168.5.9`（密码 `fa`）成功，root 在 tty1/串口自动登录 |
+| `ubuntu-noble-4.19-wifi-arm64` | 4.19.232（FriendlyELEC 官方） | ✅ **可启动可用**：绿灯心跳闪烁，`wlan0` 自动连上 WiFi 获得 192.168.5.9，`ssh root@192.168.5.9`（密码 `root`）成功，root 在 tty1/串口自动登录 |
 | `ubuntu-noble-6.6-arm64` | 6.6.134+（Debian 13 Trixie 主线内核） | ❌ 未通过：刷入后不亮绿灯、HDMI 无输出；根因待查（U-Boot/DTB/kernel/initrd 待交叉定位） |
 
 ## 复现（大文件不入库）
@@ -77,7 +77,7 @@ sudo ./out/flash-noble-4.19-wifi.sh
 
 ## 默认账户与网络
 
-- 4.19 可用版 rootfs 来源是 FriendlyELEC 官方 noble-core：`root / fa`、`pi / pi`；已配置 **root 自动登录**（tty1 + 串口 `ttyFIQ0`/`ttyS0`），SSH `PermitRootLogin yes`。
+- 4.19 可用版 rootfs 来源是 FriendlyELEC 官方 noble-core：`root / root`、`pi / pi`；已配置 **root 自动登录**（tty1 + 串口 `ttyFIQ0`/`ttyS0`），SSH `PermitRootLogin yes`。
 - WiFi 凭据由构建时的 `WIFI_SSID`/`WIFI_PSK` 决定；本次实机预置连接为实验室 WiFi（凭据未入库）。
 - 验证结果：`SOM-RK3399v2`、Ubuntu 24.04.4 LTS、`Linux 4.19.232 aarch64`、`wlan0` 192.168.5.9、`bcmdhd` 驱动正常。
 

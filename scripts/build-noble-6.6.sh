@@ -55,6 +55,22 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# ---- root 默认密码改为 root（用户名 root / 密码 root）----
+sudo python3 - "$MNT/etc/shadow" <<'PY'
+import sys
+p = sys.argv[1]
+h = '$6$eblroot$7p0vlER32jM7quAw7bPKYjBr4hCinauoJhKqhQ8oH82lKgTS/8whuWTlQJetmvCMcTwQDZubatHTpT/e.x33F/'
+lines = open(p).read().splitlines()
+out = []
+for l in lines:
+    f = l.split(':')
+    if f and f[0] == 'root' and len(f) > 1:
+        f[1] = h
+    out.append(':'.join(f))
+open(p, 'w').write('\n'.join(out) + '\n')
+PY
+
+
 # 1) 用 6.6 模块替换 4.19 模块
 sudo mkdir -p "$MNT/usr/lib/modules"
 sudo cp -a "$MNT_TR/usr/lib/modules/6.6.134+" "$MNT/usr/lib/modules/"

@@ -27,7 +27,7 @@
 3. 移除了 4.19 专属的 `bcmdhd.conf`（改名 disabled），改用 mainline `brcmfmac` + `bcm-bt.conf` 模块加载 + `/usr/local/sbin/bt-attach.sh` + `bt-attach.service`
 4. 删除 `/opt/.friendlyelec_firstuse`（里面是 4.19 的 libmali 厂商驱动和 rknpu，避免首次启动脚本在 6.6 上强装旧 blob；6.6 用主线 Panfrost + Mesa）
 5. `/etc/rc.local` 中 GPU devfreq/cpufreq-set 两行加了路径存在性守卫（6.6 mainline 没有 4.19 的 mali devfreq 节点）
-6. 保留 noble 的 NetworkManager / ssh / 账户（pi/pi，root/fa）与 6.6 兼容的网络配置；补充 r8169/r8125 与 rtw88 黑名单
+6. 保留 noble 的 NetworkManager / ssh / 账户（pi/pi，root/root）与 6.6 兼容的网络配置；补充 r8169/r8125 与 rtw88 黑名单
 
 > 注意：6.6 是主线内核，GPU 走 Panfrost（Mesa 25.2 提供 GLES/EGL/DRM），不是 4.19 的 Mali-T864 厂商 blob；VPU/摄像头等 Rockchip 厂商加速库在 noble core 里也存在，但未做 6.6 适配验证。
 
@@ -43,7 +43,7 @@
    `sudo /home/fy/ws/rk3399-noble-6.6/out/flash-noble-6.6.sh`
    （脚本会先 `db MiniLoaderAll.bin`，再写 parameter 与所有分区，最后 `rd` 复位）
 4. 首次启动会由 initrd 自动把 rootfs 扩到 3.75 GiB、格式化并扩容 userdata，然后进入 Ubuntu 24.04 Core 命令行登录。
-   默认账户：`pi / pi`，`root / fa`（SSH 已启用，可 `ssh pi@<ip>`）。
+   默认账户：`root / root`、`pi / pi`（SSH root 已启用）。
    首次启动后 `uname -r` 应为 `6.6.134+`。
 
 ## 已知未实机验证的点
@@ -67,7 +67,7 @@
 - **最终可用镜像**：`ubuntu-noble-4.19-wifi-arm64/`（官方 4.19.232 内核 + 修改后的 4.19 rootfs）
   - WiFi 预设：SSID/PSK 在构建时由 `WIFI_SSID`/`WIFI_PSK` 注入 rootfs 的 NetworkManager keyfile（凭据未入库）
   - root 默认自动登录：tty1 / 串口 ttyFIQ0 / ttyS0
-  - 实机验证：`SOM-RK3399v2`，Ubuntu 24.04.4，`uname -r` = 4.19.232，`wlan0` = 192.168.5.9，SSH root/fa 成功
+  - 实机验证：`SOM-RK3399v2`，Ubuntu 24.04.4，`uname -r` = 4.19.232，`wlan0` = 192.168.5.9，SSH root/root 成功
 - 6.6 rootfs 也写入了同样的 WiFi + root 自动登录配置，待 6.6 引导问题修复后可用。
 - 刷写关键坑：idbloader 需同时写 sector 0x40 与 0x440；sparse 镜像 `wl` 需显式 size；Maskrom 下先 `db MiniLoaderAll.bin`。
 

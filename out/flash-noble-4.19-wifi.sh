@@ -18,4 +18,4 @@ $SUDO "$UT" wl 0xa000 "$DIR/dtbo.img"
 $SUDO "$UT" wl 0x40000 0x3c0000 "$DIR/rootfs.img"
 $SUDO "$UT" wl 0x400000 0x64000 "$DIR/userdata.img"
 $SUDO "$UT" rd
-echo "Done. WiFi auto-connect configured (SSID stored in image); root autologin on console+serial; ssh root/fa or pi/pi"
+echo "Done. WiFi auto-connect configured (SSID stored in image); root autologin on console+serial; ssh root/root (default) or pi/pi"
