@@ -16,7 +16,7 @@ fetch() {
   local name="$1" url="$2" sha="$3"
   if [ ! -f "$DL/$name" ]; then
     echo "== download $name"
-    curl -fL --retry 3 -o "$DL/$name" "$url"
+    curl -fL --retry 3 -o "$DL/$name" "$url" || curl -fL --retry 3 -o "$DL/$name" "https://gh-proxy.com/$url"
   fi
   echo "$sha  $DL/$name" | sha256sum -c -
 }
@@ -27,6 +27,9 @@ fetch ubuntu-noble-core-arm64-images-20260421.tgz \
 fetch debian-trixie-gnome-wayland-minimal-arm64-images-20260715.tgz \
   https://downloads.friendlyelec.com/os-images/rk3399/images/debian-trixie-gnome-wayland-minimal-arm64-images-20260715.tgz \
   21224b1ae67deb37ccd4e746d981756af1b8edf54f1bc7ed77a9bbe14e3aa6a5
+fetch sd-fuse-dtbo-6.6.img \
+  https://raw.githubusercontent.com/friendlyarm/sd-fuse_rk3399/dd0f380a9ca9c9f2c8f6f090db3098fbebac6e55/prebuilt/dtbo.img \
+  d7136e75b3ba9cd887ebb372edc3cfbb9fe435ec03eaa4002696aa13d241fa86
 
 cd "$DL"
 [ -d ubuntu-noble-core-arm64 ] || tar xzf ubuntu-noble-core-arm64-images-20260421.tgz
@@ -198,14 +201,21 @@ img2simg "$BUILD/rootfs6.raw" "$BUILD/rootfs6.img"
 
 OUT="$ROOT/out/ubuntu-noble-6.6-arm64"
 mkdir -p "$OUT"
-# 引导/内核取 Debian 13 Trixie 6.6 套件
-for f in parameter.txt MiniLoaderAll.bin idbloader.img uboot.img trust.img misc.img \
-         dtbo.img resource.img kernel.img boot.img userdata.img; do
+# 官方 Ubuntu Noble Core 升级 6.6 方式（sd-fuse_rk3399 kernel-6.6.y 分支 test/test-update-kernel-for-ubuntu-noble-core.sh）：
+# - uboot/trust/misc/idbloader/MiniLoaderAll/boot.img 沿用 Ubuntu Noble Core 4.19 套件
+# - kernel.img/resource.img 取 Debian 13 Trixie 6.6.134+ 套件（同一 nanopi-r2-v6.6.y 分支内核）
+# - dtbo.img 必须取 sd-fuse kernel-6.6.y 的 prebuilt/dtbo.img（带 console=ttyS2 + earlycon）
+# - parameter.txt/userdata.img 取 6.6 套件布局（rootfs 3.75 GiB）
+for f in MiniLoaderAll.bin idbloader.img uboot.img trust.img misc.img boot.img; do
+  cp "$DL/ubuntu-noble-core-arm64/$f" "$OUT/$f"
+done
+for f in parameter.txt resource.img kernel.img userdata.img; do
   cp "$DL/debian-trixie-gnome-wayland-minimal-arm64/$f" "$OUT/$f"
 done
+cp "$DL/sd-fuse-dtbo-6.6.img" "$OUT/dtbo.img"
 cp "$BUILD/rootfs6.img" "$OUT/rootfs.img"
 cat > "$OUT/info.conf" <<'EOF'
-title=Ubuntu 24.04 Core + Linux 6.6
+title=Ubuntu 24.04 Core + Linux 6.6 (working: Noble 4.19 boot chain + 6.6 kernel + official dtbo)
 require-board=rk3399
 version=20261217
 os-id=ubuntu-noble-core-6.6-arm64

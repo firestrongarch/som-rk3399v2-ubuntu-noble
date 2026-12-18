@@ -29,4 +29,4 @@ echo "== write userdata (sector 0x7c0000, sparse supported)"
 $SUDO "$UT" wl 0x7c0000 0x155efc0 "$DIR/userdata.img"
 echo "== reset device"
 $SUDO "$UT" rd
-echo "Done. Board should boot from eMMC (USB device will disappear)."
+echo "Done. 6.6 system: WiFi auto-connect, root autologin, ssh root/root (default). Board should boot from eMMC."
