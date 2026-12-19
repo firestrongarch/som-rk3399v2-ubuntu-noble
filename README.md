@@ -1,7 +1,9 @@
-# SOM-RK3399v2 (RK3399) Ubuntu 24.04 镜像构建与刷写
+# SOM-RK3399v2 (RK3399) Ubuntu 24.04 镜像构建与刷写（Linux 4.19 / 6.6）
 
 本仓库记录在 FriendlyELEC SOM-RK3399v2 核心板上安装 **Ubuntu 24.04 Core** 的完整流程：
 官方镜像源、rootfs 修改脚本、分区镜像生成、USB 线刷脚本与实机验证结论。
+
+**Linux 4.19（FriendlyELEC 厂商内核）** 与 **Linux 6.6.134+（mainline）** 两套镜像均已实机验证可启动：Ubuntu 24.04.4 LTS、默认账户 `root/root`、WiFi 自动连接、看门狗与 USTC apt 源。
 
 > 大体积产物（`downloads/`、`build/`、`out/ubuntu-noble-*/`，约 19 GB）不入库，
 > 但可通过本仓库脚本按固定 URL + SHA256 完整重建（见下文「复现」）。
